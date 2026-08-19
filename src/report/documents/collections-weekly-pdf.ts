@@ -39,7 +39,12 @@ function parseDayUtcNoon(day: string): Date {
 
 function formatDayLabel(day: string, tz: string): string {
   return capitalize(
-    tempoFormat({ date: parseDayUtcNoon(day), format: 'ddd DD', locale: 'es-ES', tz }),
+    tempoFormat({
+      date: parseDayUtcNoon(day),
+      format: 'ddd DD',
+      locale: 'es-ES',
+      tz,
+    }),
   );
 }
 
@@ -100,7 +105,12 @@ export const collectionsWeeklyPdf = (
       ? `${tempoFormat({ date: parseDayUtcNoon(firstDay), format: 'D', locale: 'es-ES', tz })}-${tempoFormat(
           { date: parseDayUtcNoon(lastDay), format: 'D', locale: 'es-ES', tz },
         )} de ${capitalize(
-          tempoFormat({ date: parseDayUtcNoon(firstDay), format: 'MMMM', locale: 'es-ES', tz }),
+          tempoFormat({
+            date: parseDayUtcNoon(firstDay),
+            format: 'MMMM',
+            locale: 'es-ES',
+            tz,
+          }),
         )} de ${tempoFormat({ date: parseDayUtcNoon(firstDay), format: 'YYYY', locale: 'es-ES', tz })}`
       : '';
 

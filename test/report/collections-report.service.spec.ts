@@ -31,15 +31,27 @@ function buildDataQb() {
   return qb;
 }
 
-function buildByZoneQb(rows: Array<{
-  zoneId: string | null;
-  zoneName: string;
-  totalCollected: string;
-  paymentCount: string;
-}> = [
-  { zoneId: 'z-1', zoneName: 'Zone A', totalCollected: '100', paymentCount: '2' },
-  { zoneId: 'z-2', zoneName: 'Zone B', totalCollected: '50', paymentCount: '1' },
-]) {
+function buildByZoneQb(
+  rows: Array<{
+    zoneId: string | null;
+    zoneName: string;
+    totalCollected: string;
+    paymentCount: string;
+  }> = [
+    {
+      zoneId: 'z-1',
+      zoneName: 'Zone A',
+      totalCollected: '100',
+      paymentCount: '2',
+    },
+    {
+      zoneId: 'z-2',
+      zoneName: 'Zone B',
+      totalCollected: '50',
+      paymentCount: '1',
+    },
+  ],
+) {
   const qb = buildQb();
   qb.getRawMany = jest.fn().mockResolvedValue(rows);
   return qb;
@@ -65,10 +77,12 @@ function buildHydratedRow() {
   };
 }
 
-async function buildService(opts: {
-  dataQb?: any;
-  byZoneQb?: any;
-} = {}) {
+async function buildService(
+  opts: {
+    dataQb?: any;
+    byZoneQb?: any;
+  } = {},
+) {
   const dataQb = opts.dataQb ?? buildDataQb();
   const byZoneQb = opts.byZoneQb ?? buildByZoneQb();
 
@@ -276,10 +290,22 @@ describe('CollectionsReportService', () => {
     await service.findAll({ page: 1, limit: 10 }, 'UTC');
 
     expect(dataQb.leftJoin).not.toHaveBeenCalled();
-    expect(dataQb.leftJoinAndSelect).toHaveBeenCalledWith('payment.account', 'account');
-    expect(dataQb.leftJoinAndSelect).toHaveBeenCalledWith('account.customer', 'customer');
-    expect(dataQb.leftJoinAndSelect).toHaveBeenCalledWith('customer.zone', 'zone');
-    expect(dataQb.leftJoinAndSelect).toHaveBeenCalledWith('payment.user', 'user');
+    expect(dataQb.leftJoinAndSelect).toHaveBeenCalledWith(
+      'payment.account',
+      'account',
+    );
+    expect(dataQb.leftJoinAndSelect).toHaveBeenCalledWith(
+      'account.customer',
+      'customer',
+    );
+    expect(dataQb.leftJoinAndSelect).toHaveBeenCalledWith(
+      'customer.zone',
+      'zone',
+    );
+    expect(dataQb.leftJoinAndSelect).toHaveBeenCalledWith(
+      'payment.user',
+      'user',
+    );
   });
 
   it('addSelect is called only for the select:false payment.createdAt field', async () => {
@@ -370,8 +396,18 @@ describe('CollectionsReportService', () => {
   describe('totals', () => {
     it('returns byZone totals in the response', async () => {
       const byZoneQb = buildByZoneQb([
-        { zoneId: 'z-1', zoneName: 'Zone A', totalCollected: '750', paymentCount: '4' },
-        { zoneId: 'z-2', zoneName: 'Zone B', totalCollected: '500', paymentCount: '3' },
+        {
+          zoneId: 'z-1',
+          zoneName: 'Zone A',
+          totalCollected: '750',
+          paymentCount: '4',
+        },
+        {
+          zoneId: 'z-2',
+          zoneName: 'Zone B',
+          totalCollected: '500',
+          paymentCount: '3',
+        },
       ]);
       const { service } = await buildService({ byZoneQb });
 
@@ -379,8 +415,18 @@ describe('CollectionsReportService', () => {
 
       expect(result.totals).toEqual({
         byZone: [
-          { zoneId: 'z-1', zoneName: 'Zone A', totalCollected: 750, paymentCount: 4 },
-          { zoneId: 'z-2', zoneName: 'Zone B', totalCollected: 500, paymentCount: 3 },
+          {
+            zoneId: 'z-1',
+            zoneName: 'Zone A',
+            totalCollected: 750,
+            paymentCount: 4,
+          },
+          {
+            zoneId: 'z-2',
+            zoneName: 'Zone B',
+            totalCollected: 500,
+            paymentCount: 3,
+          },
         ],
       });
     });
@@ -464,14 +510,24 @@ describe('CollectionsReportService', () => {
 
     it('byZone rows for customers without a zone collapse to a single Sin zona entry', async () => {
       const byZoneQb = buildByZoneQb([
-        { zoneId: null, zoneName: 'Sin zona', totalCollected: '100', paymentCount: '2' },
+        {
+          zoneId: null,
+          zoneName: 'Sin zona',
+          totalCollected: '100',
+          paymentCount: '2',
+        },
       ]);
       const { service } = await buildService({ byZoneQb });
 
       const result = await service.findAll({ page: 1, limit: 10 }, 'UTC');
 
       expect(result.totals.byZone).toEqual([
-        { zoneId: null, zoneName: 'Sin zona', totalCollected: 100, paymentCount: 2 },
+        {
+          zoneId: null,
+          zoneName: 'Sin zona',
+          totalCollected: 100,
+          paymentCount: 2,
+        },
       ]);
     });
   });

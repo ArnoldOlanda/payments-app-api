@@ -141,7 +141,12 @@ function expectedWeekdayLabels(
 ): string[] {
   return data.days.map((d) =>
     capitalize(
-      tempoFormat({ date: parseDay(d.date), format: 'ddd DD', locale: 'es-ES', tz }),
+      tempoFormat({
+        date: parseDay(d.date),
+        format: 'ddd DD',
+        locale: 'es-ES',
+        tz,
+      }),
     ),
   );
 }

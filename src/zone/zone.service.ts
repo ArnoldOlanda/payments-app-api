@@ -78,10 +78,9 @@ export class ZoneService {
         );
       }
 
-      await manager.query(
-        `DELETE FROM user_zones_zone WHERE "zoneId" = $1`,
-        [id],
-      );
+      await manager.query(`DELETE FROM user_zones_zone WHERE "zoneId" = $1`, [
+        id,
+      ]);
 
       await zoneRepo.softDelete(id);
 

@@ -114,9 +114,7 @@ describe('CustomerService find methods — zone scoping', () => {
 
       const andWhereCalls = qb.andWhere.mock.calls.map((c: any[]) => c[0]);
       expect(
-        andWhereCalls.some((s: string) =>
-          s.includes('zone.id = :zoneId'),
-        ),
+        andWhereCalls.some((s: string) => s.includes('zone.id = :zoneId')),
       ).toBe(true);
       expect(
         andWhereCalls.some((s: string) =>

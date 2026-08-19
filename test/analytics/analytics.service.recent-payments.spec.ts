@@ -157,10 +157,9 @@ describe('AnalyticsService.getRecentPayments()', () => {
       'user-target',
     );
 
-    expect(qb.andWhere).toHaveBeenCalledWith(
-      'payment.userId = :userId',
-      { userId: 'user-target' },
-    );
+    expect(qb.andWhere).toHaveBeenCalledWith('payment.userId = :userId', {
+      userId: 'user-target',
+    });
   });
 
   it('does not add payment.userId filter when userId is omitted', async () => {

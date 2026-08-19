@@ -22,10 +22,7 @@ export class ZoneController {
 
   @Post()
   @Auth(ValidRole.ADMIN)
-  create(
-    @Body() createZoneDto: CreateZoneDto,
-    @CurrentUser() actor: Actor,
-  ) {
+  create(@Body() createZoneDto: CreateZoneDto, @CurrentUser() actor: Actor) {
     return this.zoneService.create(createZoneDto, actor);
   }
 

@@ -136,10 +136,15 @@ export class CollectionsWeeklyReportService {
       return this.emptyResponse(weekStartStr, weekEndStr, calendarDays);
     }
 
-    paymentsQb.andWhere('payment.accountId IN (:...accountIds)', { accountIds });
+    paymentsQb.andWhere('payment.accountId IN (:...accountIds)', {
+      accountIds,
+    });
     const payments = await paymentsQb.getMany();
 
-    const paymentsByAccountAndDay = new Map<string, Map<string, typeof payments>>();
+    const paymentsByAccountAndDay = new Map<
+      string,
+      Map<string, typeof payments>
+    >();
     for (const p of payments) {
       const dayStr = format(p.date, 'YYYY-MM-DD', tz);
       let inner = paymentsByAccountAndDay.get(p.accountId);
@@ -174,10 +179,7 @@ export class CollectionsWeeklyReportService {
           paymentCount: list.length,
         };
       });
-      const weeklyTotal = days.reduce(
-        (sum, d) => sum + (d.amount ?? 0),
-        0,
-      );
+      const weeklyTotal = days.reduce((sum, d) => sum + (d.amount ?? 0), 0);
       return {
         accountId: acc.id,
         accountDate: acc.date ? acc.date.toISOString() : null,
@@ -190,9 +192,7 @@ export class CollectionsWeeklyReportService {
               id: customer.id,
               name: customer.name,
               lastName: customer.lastName,
-              zone: zone
-                ? { id: zone.id, name: zone.name }
-                : null,
+              zone: zone ? { id: zone.id, name: zone.name } : null,
             }
           : { id: '', name: '', lastName: '', zone: null },
         days,
@@ -254,7 +254,11 @@ export class CollectionsWeeklyReportService {
       totals: {
         totalCollected: 0,
         paymentCount: 0,
-        byDay: calendarDays.map((d) => ({ date: d, amount: 0, paymentCount: 0 })),
+        byDay: calendarDays.map((d) => ({
+          date: d,
+          amount: 0,
+          paymentCount: 0,
+        })),
       },
     };
   }

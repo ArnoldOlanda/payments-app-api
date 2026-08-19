@@ -75,7 +75,7 @@ export class AccountService {
 
   async findAll(paginationDto: PaginateAccountDto, actor: Actor) {
     const { zoneId, status, page, limit, collectibleToday, search } =
-          paginationDto;
+      paginationDto;
     const skip = (page - 1) * limit;
 
     if (!isAdmin(actor)) {

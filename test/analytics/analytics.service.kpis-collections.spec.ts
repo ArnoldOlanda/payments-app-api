@@ -150,10 +150,12 @@ describe('AnalyticsService — OVERDUE counts as debt', () => {
     await service.getKpis(undefined, adminActor, 'UTC');
 
     const activeWhere = activeAccountQb.where.mock.calls.find(
-      (c: unknown[]) => typeof c[0] === 'string' && /status/.test(c[0] as string),
+      (c: unknown[]) =>
+        typeof c[0] === 'string' && /status/.test(c[0] as string),
     );
     const pendingWhere = pendingQb.where.mock.calls.find(
-      (c: unknown[]) => typeof c[0] === 'string' && /status/.test(c[0] as string),
+      (c: unknown[]) =>
+        typeof c[0] === 'string' && /status/.test(c[0] as string),
     );
 
     expect(activeWhere).toBeDefined();
@@ -189,12 +191,18 @@ describe('AnalyticsService — OVERDUE counts as debt', () => {
       providers: [
         AnalyticsService,
         { provide: getRepositoryToken(Account), useValue: accountRepo },
-        { provide: getRepositoryToken(Payment), useValue: {
-          createQueryBuilder: jest.fn(() => buildCountQb()),
-        } },
-        { provide: getRepositoryToken(Customer), useValue: {
-          createQueryBuilder: jest.fn(() => buildCountQb()),
-        } },
+        {
+          provide: getRepositoryToken(Payment),
+          useValue: {
+            createQueryBuilder: jest.fn(() => buildCountQb()),
+          },
+        },
+        {
+          provide: getRepositoryToken(Customer),
+          useValue: {
+            createQueryBuilder: jest.fn(() => buildCountQb()),
+          },
+        },
         {
           provide: DataSource,
           useValue: {
@@ -211,7 +219,8 @@ describe('AnalyticsService — OVERDUE counts as debt', () => {
     await service.getZoneDistribution(undefined, adminActor);
 
     const statusWhere = rawQb.where.mock.calls.find(
-      (c: unknown[]) => typeof c[0] === 'string' && /status/.test(c[0] as string),
+      (c: unknown[]) =>
+        typeof c[0] === 'string' && /status/.test(c[0] as string),
     );
     expect(statusWhere).toBeDefined();
     expect(statusWhere![0]).toBe('account.status IN (:...activeStatuses)');

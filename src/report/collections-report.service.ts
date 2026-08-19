@@ -148,7 +148,9 @@ export class CollectionsReportService {
 
     return {
       data: rows.map((row) =>
-        this.toRow(row as unknown as Parameters<CollectionsReportService['toRow']>[0]),
+        this.toRow(
+          row as unknown as Parameters<CollectionsReportService['toRow']>[0],
+        ),
       ),
       totals: {
         byZone: byZoneRows.map((row) => ({
@@ -192,7 +194,8 @@ export class CollectionsReportService {
   }): CollectionsReportRow {
     return {
       id: row.id,
-      date: row.date instanceof Date ? row.date.toISOString() : String(row.date),
+      date:
+        row.date instanceof Date ? row.date.toISOString() : String(row.date),
       registeredAt:
         row.createdAt instanceof Date
           ? row.createdAt.toISOString()
