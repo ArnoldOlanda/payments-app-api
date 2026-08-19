@@ -12,7 +12,10 @@ import { AuthService } from './auth.service';
 import { CreateAuthDto } from './dto/create-auth.dto';
 import { RefreshTokenDto } from './dto/refresh-token.dto';
 import { Request, Response } from 'express';
-import { buildCookieOptions } from 'src/helpers/cookieConfig';
+import {
+  buildClearCookieOptions,
+  buildCookieOptions,
+} from 'src/helpers/cookieConfig';
 import { Throttle } from '@nestjs/throttler';
 import { ForgotPasswordDto } from './dto/forgot-password.dto';
 import { ResetPasswordDto } from './dto/reset-password.dto';
@@ -30,9 +33,10 @@ export class AuthController {
   async login(
     @Body() createAuthDto: CreateAuthDto,
     @Headers('x-timezone') xTimezone: string | undefined,
+    @Headers('x-client') xClient: string | undefined,
     @Res() res: Response,
   ) {
-    await this.authService.validate(createAuthDto, res, xTimezone);
+    await this.authService.validate(createAuthDto, res, xTimezone, xClient);
   }
 
   @Throttle({ default: { limit: 30, ttl: 15 * 60 * 1000 } })
@@ -41,6 +45,7 @@ export class AuthController {
     @Req() req: Request,
     @Res() res: Response,
     @Body() body: RefreshTokenDto,
+    @Headers('x-client') xClient: string | undefined,
   ) {
     // Dual-channel: web client sends cookie automatically, mobile sends in body
     const refreshToken = req.cookies?.refresh_token || body?.refresh_token;
@@ -49,6 +54,12 @@ export class AuthController {
     }
     const result = await this.authService.refreshToken(refreshToken);
     res.cookie('refresh_token', result.refresh_token, buildCookieOptions());
+    // Same logic as login: only return refresh_token in body for mobile clients.
+    // Web relies on the httpOnly cookie and must not receive the token in JSON.
+    const isMobile = xClient?.toLowerCase() === 'mobile';
+    if (!isMobile) {
+      delete (result as { refresh_token?: string }).refresh_token;
+    }
     res.status(200).json(result);
   }
 
@@ -91,7 +102,7 @@ export class AuthController {
     // always cleared even when the caller had no token to revoke.
     const refreshToken = req.cookies?.refresh_token || body?.refresh_token;
     await this.authService.logout(refreshToken);
-    res.clearCookie('refresh_token');
+    res.clearCookie('refresh_token', buildClearCookieOptions());
     return { message: 'Logged out' };
   }
 }

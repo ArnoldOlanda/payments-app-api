@@ -37,6 +37,7 @@ export class AuthService {
     createAuthDto: CreateAuthDto,
     res: Response,
     xTimezone?: string,
+    xClient?: string,
   ) {
     const userByEmail = await this.userService.findBy(
       'email',
@@ -78,11 +79,17 @@ export class AuthService {
     const userSafe: any = { ...userByEmail };
     delete userSafe.password;
 
-    return res.status(HttpStatus.OK).json({
-      user: userSafe,
-      token,
-      refresh_token: refreshToken,
-    });
+    // The httpOnly cookie is the source of truth for web clients — never leak
+    // the refresh token into the JSON body for them, since XSS would otherwise
+    // exfiltrate it. Mobile clients (no secure cookie storage) opt in via
+    // X-Client: mobile and receive the token in the body.
+    const isMobile = xClient?.toLowerCase() === 'mobile';
+    const body: Record<string, unknown> = { user: userSafe, token };
+    if (isMobile) {
+      body.refresh_token = refreshToken;
+    }
+
+    return res.status(HttpStatus.OK).json(body);
   }
 
   async refreshToken(rawToken: string) {

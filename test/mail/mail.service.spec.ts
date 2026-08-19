@@ -1,11 +1,13 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { MailService } from 'src/mail/mail.service';
-import { MAIL_GATEWAY, MailGateway, MailMessage } from 'src/mail/domain/mail-gateway';
+import {
+  MAIL_GATEWAY,
+  MailGateway,
+  MailMessage,
+} from 'src/mail/domain/mail-gateway';
 import { PasswordResetClient } from 'src/auth/dto/forgot-password.dto';
 
-jest.mock(
-  '../../src/mail/application/templates/render-password-reset',
-  () => ({
+jest.mock('../../src/mail/application/templates/render-password-reset', () => ({
   renderPasswordReset: jest.fn(async (data: any) => ({
     html: `<p>rendered: ${data.resetUrl}</p>`,
     text: `rendered text ${data.resetUrl}`,
@@ -20,7 +22,8 @@ describe('MailService', () => {
   const originalTtl = process.env.RESET_TOKEN_TTL_SECONDS;
 
   beforeEach(async () => {
-    process.env.FRONTEND_WEB_URL = 'https://admin.paymentsapp.com/reset-password';
+    process.env.FRONTEND_WEB_URL =
+      'https://admin.paymentsapp.com/reset-password';
     process.env.FRONTEND_RESET_URL = 'paymentsapp://reset-password';
 
     const module: TestingModule = await Test.createTestingModule({
@@ -99,7 +102,8 @@ describe('MailService', () => {
     });
 
     it('should normalize a trailing slash in FRONTEND_WEB_URL for web clients', async () => {
-      process.env.FRONTEND_WEB_URL = 'https://admin.paymentsapp.com/reset-password/';
+      process.env.FRONTEND_WEB_URL =
+        'https://admin.paymentsapp.com/reset-password/';
 
       await service.sendPasswordResetEmail(
         'user@example.com',

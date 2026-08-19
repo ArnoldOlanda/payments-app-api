@@ -220,18 +220,73 @@ describe('AuthController (e2e-style, mocked services)', () => {
         'cookie-token-from-web',
       );
     });
+
+    it('should NOT include refresh_token in the response body when X-Client is web', async () => {
+      authService.refreshToken.mockResolvedValue({
+        token: 'new-access',
+        refresh_token: 'new-refresh',
+      });
+
+      const res = await request(app.getHttpServer())
+        .post('/auth/refresh-token')
+        .set('Cookie', 'refresh_token=cookie-token-from-web')
+        .set('X-Client', 'web')
+        .send({})
+        .expect(200);
+
+      expect(res.body.token).toBe('new-access');
+      expect(res.body.refresh_token).toBeUndefined();
+      // The new cookie is still set on the response (rotation by cookie).
+      const setCookie = res.headers['set-cookie'];
+      expect(
+        Array.isArray(setCookie)
+          ? setCookie.some((c) => c.startsWith('refresh_token='))
+          : typeof setCookie === 'string' &&
+              setCookie.startsWith('refresh_token='),
+      ).toBe(true);
+    });
+
+    it('should include refresh_token in the response body when X-Client is mobile', async () => {
+      authService.refreshToken.mockResolvedValue({
+        token: 'new-access',
+        refresh_token: 'new-refresh',
+      });
+
+      const res = await request(app.getHttpServer())
+        .post('/auth/refresh-token')
+        .send({ refresh_token: 'raw-token-from-mobile' })
+        .set('X-Client', 'mobile')
+        .expect(200);
+
+      expect(res.body.token).toBe('new-access');
+      expect(res.body.refresh_token).toBe('new-refresh');
+    });
+
+    it('should NOT include refresh_token in the response body when X-Client is absent (default = web)', async () => {
+      authService.refreshToken.mockResolvedValue({
+        token: 'new-access',
+        refresh_token: 'new-refresh',
+      });
+
+      const res = await request(app.getHttpServer())
+        .post('/auth/refresh-token')
+        .send({ refresh_token: 'raw-token-default' })
+        .expect(200);
+
+      expect(res.body.refresh_token).toBeUndefined();
+    });
   });
 
   // ---------- logout ----------
 
   describe('POST /auth/logout', () => {
     it('should call authService.logout with the body refresh_token (mobile flow)', async () => {
-      await request(app.getHttpServer())
+      const res = await request(app.getHttpServer())
         .post('/auth/logout')
         .send({ refresh_token: 'mobile-refresh-token' })
-        .expect(200)
-        .expect({ message: 'Logged out' });
+        .expect(200);
 
+      expect(res.body).toEqual({ message: 'Logged out' });
       expect(authService.logout).toHaveBeenCalledWith('mobile-refresh-token');
     });
 
@@ -253,6 +308,20 @@ describe('AuthController (e2e-style, mocked services)', () => {
         .expect(200);
 
       expect(authService.logout).toHaveBeenCalledWith(undefined);
+    });
+
+    it('should clear the refresh_token cookie with symmetric options', async () => {
+      const res = await request(app.getHttpServer())
+        .post('/auth/logout')
+        .expect(200);
+
+      const setCookie = res.headers['set-cookie'];
+      const header = Array.isArray(setCookie)
+        ? setCookie.join('\n')
+        : setCookie;
+      // Cookie must be cleared (Expires in the past / Max-Age=0)
+      expect(header).toMatch(/refresh_token=/);
+      expect(header).toMatch(/(Expires=.*1970|Max-Age=0)/i);
     });
   });
 });

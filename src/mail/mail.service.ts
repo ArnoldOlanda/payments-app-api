@@ -18,7 +18,8 @@ export class MailService {
     const baseUrl =
       client === PasswordResetClient.Mobile
         ? process.env.FRONTEND_RESET_URL || 'paymentsapp://reset-password'
-        : process.env.FRONTEND_WEB_URL || 'http://localhost:3000/reset-password';
+        : process.env.FRONTEND_WEB_URL ||
+          'http://localhost:3000/reset-password';
 
     const ttlSeconds = Number(process.env.RESET_TOKEN_TTL_SECONDS) || 3600;
     const ttlMinutes = Math.floor(ttlSeconds / 60);

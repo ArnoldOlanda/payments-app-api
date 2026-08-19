@@ -114,7 +114,41 @@ describe('AuthService', () => {
     });
 
     // Fix #2: login response MUST include refresh_token in body (mobile flow)
-    it('should include refresh_token in the response body (dual-channel for mobile)', async () => {
+    it('should include refresh_token in the response body when X-Client is mobile', async () => {
+      const userMock = buildUserMock();
+      userService.findBy.mockResolvedValue(userMock as any);
+
+      await service.validate(
+        { email: 'test@example.com', password: 'correctPassword' } as any,
+        res,
+        undefined,
+        'mobile',
+      );
+
+      const payload = res.json.mock.calls[0][0];
+      expect(payload.token).toBe('access-token-mock');
+      expect(payload.refresh_token).toBe('refresh-token-mock');
+    });
+
+    // Web flow: the httpOnly cookie is the source of truth — the body must
+    // never leak the refresh token for web clients (XSS would exfiltrate it).
+    it('should NOT include refresh_token in the response body when X-Client is web', async () => {
+      const userMock = buildUserMock();
+      userService.findBy.mockResolvedValue(userMock as any);
+
+      await service.validate(
+        { email: 'test@example.com', password: 'correctPassword' } as any,
+        res,
+        undefined,
+        'web',
+      );
+
+      const payload = res.json.mock.calls[0][0];
+      expect(payload.token).toBe('access-token-mock');
+      expect(payload.refresh_token).toBeUndefined();
+    });
+
+    it('should NOT include refresh_token in the response body when X-Client is absent', async () => {
       const userMock = buildUserMock();
       userService.findBy.mockResolvedValue(userMock as any);
 
@@ -124,7 +158,21 @@ describe('AuthService', () => {
       );
 
       const payload = res.json.mock.calls[0][0];
-      expect(payload.token).toBe('access-token-mock');
+      expect(payload.refresh_token).toBeUndefined();
+    });
+
+    it('should allow X-Client header case-insensitively', async () => {
+      const userMock = buildUserMock();
+      userService.findBy.mockResolvedValue(userMock as any);
+
+      await service.validate(
+        { email: 'test@example.com', password: 'correctPassword' } as any,
+        res,
+        undefined,
+        'MOBILE',
+      );
+
+      const payload = res.json.mock.calls[0][0];
       expect(payload.refresh_token).toBe('refresh-token-mock');
     });
 
