@@ -7,10 +7,12 @@ import {
   Param,
   Delete,
   ParseUUIDPipe,
+  Query,
 } from '@nestjs/common';
 import { ZoneService } from './zone.service';
 import { CreateZoneDto } from './dto/create-zone.dto';
 import { UpdateZoneDto } from './dto/update-zone.dto';
+import { PaginationZoneDto } from './dto/pagination.dto';
 import { Auth } from 'src/auth/decorators/auth.decorator';
 import { ValidRole } from 'src/auth/enums/validRoles.enum';
 import { CurrentUser } from 'src/auth/decorators/current-user.decorator';
@@ -28,8 +30,8 @@ export class ZoneController {
 
   @Get()
   @Auth(ValidRole.ADMIN, ValidRole.PRESTAMISTA)
-  findAll() {
-    return this.zoneService.findAll();
+  findAll(@Query() paginationDto: PaginationZoneDto) {
+    return this.zoneService.findAll(paginationDto);
   }
 
   @Get(':id')

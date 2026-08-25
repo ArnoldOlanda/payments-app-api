@@ -7,12 +7,14 @@ import {
   Param,
   Delete,
   ParseUUIDPipe,
+  Query,
 } from '@nestjs/common';
 import { UserService } from './user.service';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
 import { UpdateTimezoneDto } from './dto/update-timezone.dto';
 import { AssignZonesDto } from './dto/assign-zones.dto';
+import { PaginationUserDto } from './dto/pagination.dto';
 import { Auth } from 'src/auth/decorators/auth.decorator';
 import { ValidRole } from 'src/auth/enums/validRoles.enum';
 import { CurrentUser } from 'src/auth/decorators/current-user.decorator';
@@ -52,8 +54,8 @@ export class UserController {
 
   @Get()
   @Auth(ValidRole.ADMIN)
-  findAll() {
-    return this.userService.findAll();
+  findAll(@Query() paginationDto: PaginationUserDto) {
+    return this.userService.findAll(paginationDto);
   }
 
   @Get(':id')

@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
+import { PaginationUserDto } from './dto/pagination.dto';
 import { InjectRepository } from '@nestjs/typeorm';
 import { User } from './entities/user.entity';
 import { DataSource, In, Repository } from 'typeorm';
@@ -61,8 +62,45 @@ export class UserService {
     }
   }
 
-  findAll() {
-    return this.userRepository.find({ relations: ['zones'] });
+  findAll(paginationDto: PaginationUserDto) {
+    const { page = 1, limit = 10, search, all = false } = paginationDto;
+
+    const query = this.userRepository
+      .createQueryBuilder('user')
+      .leftJoinAndSelect('user.role', 'role')
+      .leftJoinAndSelect('user.zones', 'zone');
+
+    if (search) {
+      const searchValue = `%${search}%`;
+      query.andWhere('(user.name ILIKE :search OR user.email ILIKE :search)', {
+        search: searchValue,
+      });
+    }
+
+    if (all) {
+      return query.getManyAndCount().then(([data, total]) => ({
+        data,
+        meta: {
+          total,
+          limit: total,
+          totalPages: 1,
+          currentPage: 1,
+        },
+      }));
+    }
+
+    const skip = (page - 1) * limit;
+    query.skip(skip).take(limit);
+
+    return query.getManyAndCount().then(([data, total]) => ({
+      data,
+      meta: {
+        total,
+        limit,
+        totalPages: Math.ceil(total / limit),
+        currentPage: page,
+      },
+    }));
   }
 
   async findCustomers(userId: string) {

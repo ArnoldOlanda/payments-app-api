@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import { CreateZoneDto } from './dto/create-zone.dto';
 import { UpdateZoneDto } from './dto/update-zone.dto';
+import { PaginationZoneDto } from './dto/pagination.dto';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Zone } from './entities/zone.entity';
 import { User } from 'src/user/entities/user.entity';
@@ -34,8 +35,37 @@ export class ZoneService {
     return zone;
   }
 
-  findAll() {
-    return this.zoneRepository.find({ relations: ['customers'] });
+  findAll(paginationDto: PaginationZoneDto) {
+    const { page = 1, limit = 10, all = false } = paginationDto;
+
+    const query = this.zoneRepository
+      .createQueryBuilder('zone')
+      .leftJoinAndSelect('zone.customers', 'customer');
+
+    if (all) {
+      return query.getManyAndCount().then(([data, total]) => ({
+        data,
+        meta: {
+          total,
+          limit: total,
+          totalPages: 1,
+          currentPage: 1,
+        },
+      }));
+    }
+
+    const skip = (page - 1) * limit;
+    query.skip(skip).take(limit);
+
+    return query.getManyAndCount().then(([data, total]) => ({
+      data,
+      meta: {
+        total,
+        limit,
+        totalPages: Math.ceil(total / limit),
+        currentPage: page,
+      },
+    }));
   }
 
   async findOne(id: string) {
