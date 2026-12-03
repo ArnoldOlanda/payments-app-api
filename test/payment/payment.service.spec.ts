@@ -6,7 +6,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { getRepositoryToken } from '@nestjs/typeorm';
-import { DataSource, EntityManager } from 'typeorm';
+import { DataSource, EntityManager, IsNull } from 'typeorm';
 
 import { PaymentService } from 'src/payment/payment.service';
 import { Payment } from 'src/payment/entities/payment.entity';
@@ -671,10 +671,26 @@ describe('PaymentService', () => {
       await service.findAll('account-uuid-1', adminActor);
 
       expect(paymentRepo.find).toHaveBeenCalledWith({
-        where: { account: { id: 'account-uuid-1' } },
+        where: { account: { id: 'account-uuid-1' }, deletedAt: IsNull() },
         relations: ['user'],
+        withDeleted: true,
         order: { date: 'DESC', createdAt: 'DESC' },
       });
+    });
+
+    it('findAll keeps the collector loaded when the user was soft-deleted, without resurrecting soft-deleted payments', async () => {
+      accountRepo.findOne.mockResolvedValue(
+        buildAccount({ customer: { zone: { id: 'zone-A' } } as any }),
+      );
+      paymentRepo.find.mockResolvedValue([]);
+
+      await service.findAll('account-uuid-1', adminActor);
+
+      const options = paymentRepo.find.mock.calls[0][0];
+      // withDeleted lets the `user` relation resolve for soft-deleted users...
+      expect(options.withDeleted).toBe(true);
+      // ...so deleted payments must be excluded explicitly.
+      expect(options.where.deletedAt).toEqual(IsNull());
     });
 
     it('findAll rejects Prestamista when account customer zone is not in their zones', async () => {

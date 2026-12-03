@@ -182,9 +182,13 @@ export class PaymentService {
       }
     }
 
+    // `withDeleted` keeps the collector resolvable after the user is
+    // soft-deleted (payments are audit history). It also lifts the implicit
+    // payment soft-delete filter, so it is re-applied explicitly.
     return this.paymentRepository.find({
-      where: { account: { id: accountId } },
+      where: { account: { id: accountId }, deletedAt: IsNull() },
       relations: ['user'],
+      withDeleted: true,
       order: { date: 'DESC', createdAt: 'DESC' },
     });
   }
