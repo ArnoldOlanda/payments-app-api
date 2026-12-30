@@ -152,62 +152,11 @@ jobs:
             set -e
             cd /opt/payments-app
 
-            # Verificar que .env existe
-            if [ ! -f .env ]; then
-              echo "❌ .env no existe en el VPS"
-              exit 1
-            fi
-
             # Login en GHCR
             echo "${{ secrets.GHCR_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
 
-            # Bajar la nueva imagen
-            docker compose pull api
+            # Backup previo, migraciones, health check y rollback automático viven en
+            # scripts/deploy.sh (en el VPS). Se despliega el tag inmutable del commit.
+            IMAGE_TAG=${{ github.sha }} ./scripts/deploy.sh
 
-            # Correr migraciones antes de levantar la api
-            docker compose up -d --no-deps migrator
-            MIGRATOR_ID=$(docker compose ps -q migrator 2>/dev/null || true)
-            if [ -n "$MIGRATOR_ID" ]; then
-              echo "⏳ Esperando que el migrator termine..."
-              while [ "$(docker inspect --format='{{.State.Status}}' "$MIGRATOR_ID" 2>/dev/null)" != "exited" ]; do
-                sleep 2
-              done
-              MIGRATOR_EXIT=$(docker inspect --format='{{.State.ExitCode}}' "$MIGRATOR_ID" 2>/dev/null || echo "1")
-              if [ "$MIGRATOR_EXIT" != "0" ]; then
-                echo "❌ Migrator falló con código $MIGRATOR_EXIT"
-                docker compose logs --tail=50 migrator
-                exit 1
-              fi
-              echo "✅ Migraciones aplicadas"
-            fi
-
-            # Recrear api con la nueva imagen
-            docker compose up -d --no-deps api
-
-            # Esperar health check
-            echo "⏳ Esperando health check..."
-            ATTEMPTS=0
-            STATUS="starting"
-            while [ $ATTEMPTS -lt 30 ]; do
-              ID=$(docker compose ps -q api 2>/dev/null || true)
-              if [ -n "$ID" ]; then
-                STATUS=$(docker inspect --format='{{.State.Health.Status}}' "$ID" 2>/dev/null || echo "starting")
-                if [ "$STATUS" = "healthy" ]; then
-                  break
-                fi
-              fi
-              ATTEMPTS=$((ATTEMPTS+1))
-              sleep 2
-            done
-
-            if [ "$STATUS" != "healthy" ]; then
-              echo "❌ API no pasó health check"
-              docker compose logs --tail=50 api
-              exit 1
-            fi
-
-            # Limpiar
-            docker image prune -f
-
-            echo "✅ Deploy OK"
             echo "🌐 https://payments-api.duckdns.org"
