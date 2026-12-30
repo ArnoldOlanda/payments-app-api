@@ -12,3 +12,4 @@ coverage
 README.md
 Dockerfile
 .dockerignore
+deploy/
