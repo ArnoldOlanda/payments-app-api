@@ -141,6 +141,17 @@ jobs:
       - name: 📥 Checkout código
         uses: actions/checkout@v4
 
+      - name: 📦 Subir scripts de deploy
+        uses: appleboy/scp-action@v1
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          source: deploy/scripts/*
+          target: /opt/payments-app/.deploy/incoming
+          strip_components: 2
+          rm: true
+
       - name: 🚀 Deploy remoto
         uses: appleboy/ssh-action@v1
         with:
@@ -152,11 +163,20 @@ jobs:
             set -e
             cd /opt/payments-app
 
+            # Instalar los scripts de este commit: validar sintaxis y guardar copia previa
+            for f in .deploy/incoming/*.sh; do
+              bash -n "$f" || { echo "❌ Sintaxis inválida en $f"; exit 1; }
+            done
+            rm -rf scripts.prev
+            cp -a scripts scripts.prev
+            install -m 755 .deploy/incoming/*.sh scripts/
+
             # Login en GHCR
             echo "${{ secrets.GHCR_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
 
             # Backup previo, migraciones, health check y rollback automático viven en
-            # scripts/deploy.sh (en el VPS). Se despliega el tag inmutable del commit.
+            # scripts/deploy.sh. Se despliega el tag inmutable del commit.
             IMAGE_TAG=${{ github.sha }} ./scripts/deploy.sh
 
-            echo "🌐 https://payments-api.duckdns.org"
+      - name: 🩺 Smoke test público
+        run: curl -fsS --retry 6 --retry-delay 5 --retry-all-errors https://payments-api.duckdns.org/api/v1/health
